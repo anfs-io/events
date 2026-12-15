@@ -28,6 +28,7 @@ A type is `io.<namespace>.…` (SPEC.md §2). Only the owner defines types in it
 | `actorrole` | anfs-io | String | `^[a-z0-9][a-z0-9._-]*$` | every namespace |
 | `actorrun` | anfs-io | String | the run's id, a UUIDv7, set by the publisher that started the run | every namespace |
 | `spacepath` | anfs-io | String | the space's path when written; informational | every namespace |
+| `host` | anfs-io | String | the host the event was written on: a lower-case DNS label (`mbp2`); since 1.3.0 | every namespace |
 | `traceparent` | CloudEvents (distributed tracing) | String | W3C Trace Context `traceparent` | every namespace |
 | `tracestate` | CloudEvents (distributed tracing) | String | W3C Trace Context `tracestate`, at most 512 characters; only with `traceparent` | every namespace |
 | `anfsv` | anfs-io | Integer | `1`; required | every event |
@@ -43,7 +44,7 @@ Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
-| `report.filed` | the space of the report file; `host` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`) |
+| `report.filed` | the space of the report file; `host` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 1.3.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut). Another host reads the report from it (`anfs report show <id> --host <host>`) |
 | `report.closed` | as `report.filed` | the report id | who closed it | `commit` (the fixing commit), `source` (the source alias it landed in) |
 
 ### Sources (core: `anfs src update`)

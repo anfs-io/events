@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "examples": [
     {"file": "valid/report-filed.jsonl", "valid": true, "rule": null, "schema": null, "subject": "anfs.k3x7q2mbzp.anfs.report.filed", "key": null, "about": "io.anfs.report.filed as anfs report writes it (runtime's bash.jsonl, line 1)"},
     {"file": "valid/report-filed-test.jsonl", "valid": true, "rule": null, "schema": null, "subject": "anfs.abcde23456.anfs.report.filed", "key": null, "about": "io.anfs.report.filed with quotes, a backslash and a tab escaped in data (runtime's bash.jsonl, line 2)"},
@@ -30,6 +30,7 @@
     {"file": "valid/data-null-value.jsonl", "valid": true, "rule": null, "schema": null, "subject": "anfs.m2vq7cfr4k.cnfs.partitia.report.reopened", "key": null, "about": "null inside a non-anfs type's data: the type owner's choice"},
     {"file": "valid/max-size.jsonl", "valid": true, "rule": null, "schema": null, "subject": "anfs.tkj76y3nfx.anfs.report.filed", "key": null, "about": "exactly 4096 bytes with the newline: the largest event"},
     {"file": "valid/noncanonical.jsonl", "valid": true, "rule": "noncanonical", "schema": null, "subject": "anfs.host.anfs.source.updated", "key": null, "about": "a valid event with insignificant whitespace: valid, flagged noncanonical (the spool wants the canonical form)"},
+    {"file": "valid/report-filed-host.jsonl", "valid": true, "rule": null, "schema": null, "subject": "anfs.tkj76y3nfx.anfs.report.filed", "key": null, "about": "io.anfs.report.filed written on host mbp2 (the host extension, 1.3.0), with the report's summary in data: what a hub shows of a report filed on another host"},
     {"file": "invalid/missing-specversion.jsonl", "valid": false, "rule": "specversion.required", "schema": true, "subject": null, "key": null, "about": "no specversion"},
     {"file": "invalid/missing-id.jsonl", "valid": false, "rule": "id.required", "schema": true, "subject": null, "key": null, "about": "no id"},
     {"file": "invalid/missing-source.jsonl", "valid": false, "rule": "source.required", "schema": true, "subject": null, "key": null, "about": "no source"},
@@ -73,6 +74,7 @@
     {"file": "invalid/commitment-namespace.jsonl", "valid": false, "rule": "commitment.namespace", "schema": true, "subject": null, "key": null, "about": "commitment on a type outside io.lgat"},
     {"file": "invalid/size-4097.jsonl", "valid": false, "rule": "size.max", "schema": false, "subject": null, "key": null, "about": "4097 bytes with the newline: one over"},
     {"file": "invalid/two-lines.jsonl", "valid": false, "rule": "line.one", "schema": false, "subject": null, "key": null, "about": "one event written over two lines"},
-    {"file": "invalid/duplicate-member.jsonl", "valid": false, "rule": "json.unique", "schema": false, "subject": null, "key": null, "about": "a member twice (actor): JSON parsers disagree on which wins"}
+    {"file": "invalid/duplicate-member.jsonl", "valid": false, "rule": "json.unique", "schema": false, "subject": null, "key": null, "about": "a member twice (actor): JSON parsers disagree on which wins"},
+    {"file": "invalid/host-bad.jsonl", "valid": false, "rule": "host.form", "schema": true, "subject": null, "key": null, "about": "host MBP2.local: upper case and a dot (the host extension is a short name, a lower-case DNS label)"}
   ]
 }

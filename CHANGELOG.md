@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+A minor version: an extension and data keys added. Every v1.2.0-valid event stays valid.
+
+- The `host` extension (SPEC.md §1, §6's order, §10): the host an event was written on, a lower-case DNS label; rule `host.form`. Named without a prefix, as §10 asks (the plan's `anfshost` was refused for that). Examples: `report-filed-host` (valid), `host-bad` (invalid, schema).
+- Several hosts on one bus (SPEC.md §5): a stream `ANFS` per host in a JetStream domain named after its host, a hub's sourcing the others' over leaf node connections; subjects unchanged.
+- `report.filed` data: `summary` and `summary_cut` (REGISTRY.md), so a report filed on one host can be read on another.
+
 ## 1.2.0
 
 A minor version: types added to anfs's catalog (REGISTRY.md), with examples. Every v1.1.0-valid event stays valid; the schema is unchanged.
