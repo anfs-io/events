@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+A minor version: types added to anfs's catalog (REGISTRY.md), with examples. Every v1.1.0-valid event stays valid; the schema is unchanged.
+
+- Sites (stack's `cim` 0.5.0): `site.applied`, `site.failed`, `site.blocked`. Examples: `site-applied`, `site-failed`, `site-blocked`.
+
 ## 1.1.0
 
 A minor version: types added to anfs's catalog (REGISTRY.md), with examples. Every v1.0.0-valid event stays valid; the schema is unchanged.

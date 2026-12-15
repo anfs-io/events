@@ -104,6 +104,16 @@ A lease is a role held in a space by one process at a time (a coordinator sessio
 | `lease.released` | the holder gave it up | `claim`, `reason` (`explicit`, `session-end`, `clear`) |
 | `lease.expired` | written by the taker just before its `lease.claimed`, when it takes an expired or dead lease | `claim` (the old claim), `holder` (the old holder's actor), `why` (`ttl`, `dead`, `reused`: the pid runs another process), `renewed` (the last renewal, UTC) |
 
+### Sites (stack: `cim`, the cloud-infrastructure-manager)
+
+A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `host`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
+
+| Type | When | Data |
+| --- | --- | --- |
+| `site.applied` | an entry's apply passed | `fingerprint` (16 hex characters: what the entry was applied from) |
+| `site.failed` | an entry's apply failed | `step` (`apply`) |
+| `site.blocked` | the gate refused to apply a layer: the layer below it is not all ok; no `entry` | `below` (the layer below), `blocked_by` (its entries that are not ok, `, `-separated) |
+
 ### Containers and pods (anfsd: the podman follower)
 
 Scope: `host`. Actor: `podman`. Subject: the container's or pod's name.
