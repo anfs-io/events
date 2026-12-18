@@ -1,6 +1,6 @@
 # anfs events, profile v1
 
-Version 1.3.0 (`anfsv` 1).
+Version 1.4.0 (`anfsv` 1).
 
 This is the contract for events on the anfs bus: one CloudEvents 1.0 profile shared by every layer built on ANFS (anfs itself, cnfs's Rails apps, lgat's indexer, and whatever comes next). It says what an event is, who may name its types, how an event gets onto the bus, and what a consumer can rely on. It is language-neutral. anfs (`anfsd` and core's `lib/anfs/events.sh`) is the reference implementation on a development host; other implementations follow this text, `schema/event.v1.json` and the examples in `examples/`.
 
@@ -28,6 +28,7 @@ An event is one CloudEvents 1.0 event (spec 1.0.2) in the structured JSON format
 | `actorrun` | extension, optional | The run an attesting publisher started the actor in: the run's id, a UUIDv7 (§4). |
 | `spacepath` | extension, optional | The space's path when the event was written (`anfs-dev`, `cnfs/apps`). Informational only: the space id in `source` is the identity. |
 | `host` | extension, optional | The host the event was written on: its short name, a lower-case DNS label, `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$` (`mbp2`, `mini`). Set by the producer (anfs: `ANFS_HOST`, else the short host name, lower-cased). It says where, never who or which scope: a space spans hosts, and `/anfs/host` is the host scope of whichever host wrote it. When the bus joins several hosts (one stream per host, gathered on a hub) it tells them apart; a reader that meets no `host` reads the event as its own host's. |
+| `severity` | extension, optional | How much the event matters to a person reading the log: `debug`, `info`, `warn` or `error` (OpenTelemetry's log severity names, lower-case; since 1.4.0). Set by the producer when it knows (anfs's emitter: `error` for a type whose verb is `failed`, `refused` or `denied`, `info` otherwise, unless the caller says). A reader that meets none derives it from the type's last segment: `failed`, `refused`, `denied` give `error`, any other `info` (§10). |
 | `traceparent` | extension, optional | CloudEvents' distributed tracing extension: a W3C Trace Context `traceparent`, `^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`, its trace id and parent id not all zeros (§10). |
 | `tracestate` | extension, optional | A W3C Trace Context `tracestate`, printable ASCII, 1 to 512 characters. Only together with `traceparent`. |
 | `anfsv` | extension, required | The integer `1`: this profile's version (§11). |
@@ -114,7 +115,7 @@ On a host with anfs, a producer in any language appends to the spool and anfsd s
 
 - **Path:** `${XDG_STATE_HOME:-$HOME/.local/state}/anfs/events/<scope>/<YYYY-MM>.jsonl`, `<scope>` the source's space id or `host`, the month the event's `time` (UTC). The directory is created when missing (mode 0755), the file with mode 0644. `<YYYY-MM>.bus.jsonl` beside it is the recorder's (§7.3): producers never write it.
 - **The scope** is the top-level `id:` of the nearest `space.yml` at or above the producer's working directory (a Rails app's root); with none, or none with an id, the host scope.
-- **One event per line**, UTF-8, ended by `\n`, in the **canonical form**: compact JSON (no whitespace outside strings), `data` the last member, `anfsv` written as `"anfsv":1`. The bash reader relies on it: it reads the attributes before the first `,"data":`. Attribute order before `data` is free; anfs writes `specversion`, `id`, `source`, `type`, `subject`, `time`, `datacontenttype`, `actor`, `actorclaimed`, `actorspace`, `actorrole`, `actorrun`, `spacepath`, `host`, `traceparent`, `tracestate`, other extensions, `anfsv`, `data`. Ruby's `JSON.generate`, Python's `json.dumps(event, separators=(",", ":"))` and Go's `encoding/json` produce it from a map built in that order.
+- **One event per line**, UTF-8, ended by `\n`, in the **canonical form**: compact JSON (no whitespace outside strings), `data` the last member, `anfsv` written as `"anfsv":1`. The bash reader relies on it: it reads the attributes before the first `,"data":`. Attribute order before `data` is free; anfs writes `specversion`, `id`, `source`, `type`, `subject`, `time`, `datacontenttype`, `actor`, `actorclaimed`, `actorspace`, `actorrole`, `actorrun`, `spacepath`, `host`, `severity`, `traceparent`, `tracestate`, other extensions, `anfsv`, `data`. Ruby's `JSON.generate`, Python's `json.dumps(event, separators=(",", ":"))` and Go's `encoding/json` produce it from a map built in that order.
 - **Atomic append, no locks:** the whole line in one `write(2)` on a descriptor opened with `O_APPEND`, at most 4096 bytes, on a local filesystem (not NFS). Bash: `cat >> "$f" <<< "$line"` (`printf` splits the write on macOS). Go: `os.OpenFile(f, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)` then one `Write`. Ruby: `File.open(f, File::WRONLY | File::APPEND | File::CREAT, 0o644) { _1.syswrite(line) }`. Python: `os.write(fd, line)` on `os.open(f, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)`.
 - **Never** rewrite, truncate or delete a line. The files are kept. An emit never fails its caller: a refused or failed write is a warning.
 - A line that is a valid event but not canonical is still shipped; only the bash reader needs the canonical form, so validators report it as `noncanonical`.
@@ -174,8 +175,9 @@ The derivation departs from RFC 9562's SHOULD that those bits be random, knowing
 
 ## 10. Extensions
 
-- The profile's own extensions are part of v1: `actor`, `actorclaimed`, `actorspace`, `actorrole`, `actorrun`, `spacepath`, `host` (since 1.3.0), `traceparent`, `tracestate`, `anfsv`.
+- The profile's own extensions are part of v1: `actor`, `actorclaimed`, `actorspace`, `actorrole`, `actorrun`, `spacepath`, `host` (since 1.3.0), `severity` (since 1.4.0), `traceparent`, `tracestate`, `anfsv`.
 - **`host`** carries no prefix, as the rule above says: registering it is what keeps it apart (an `anfshost` was considered and refused for that reason). Events written before 1.3.0 have none; readers treat a missing `host` as the reading host's, which is exactly right for a single-host bus.
+- **`severity`** (since 1.4.0) is a reader's filter, not a type: the type still says what happened, and a consumer that acts on events acts on the type. The four values are OpenTelemetry's log severity names (`DEBUG`, `INFO`, `WARN`, `ERROR`), lower-case, so a log pipeline maps them one to one; `fatal` is not used (an event says what happened, not that the producer is going down). Events written before 1.4.0 have none, and a producer may leave it out: a reader derives it from the type's last segment (`failed`, `refused`, `denied`: `error`; any other: `info`), so every event has one when read. A producer sets `warn` or `error` itself where the verb does not say (a container that died with a non-zero exit, a lease that expired).
 - A layer registers an extension in `REGISTRY.md` (name, owner, type, values, the namespaces that carry it) by a pull request to this repository. Registering one is a minor version of this spec (`v1.1.0`), never an `anfsv` change, because v1 readers ignore extensions they do not know.
 - Names carry no prefix; registering them is what keeps them apart. A registered name MUST NOT be one that CloudEvents' documented extensions define (`authtype`, `authid`, `authclaims`, `sequence`, `dataref`, `partitionkey`, `recordedtime`, `expirytime`, …), except `traceparent` and `tracestate`, which this profile uses with their CloudEvents meaning; the list (References) is checked when registering.
 - **Tracing.** `traceparent` and `tracestate` are CloudEvents' distributed tracing extension, with its meaning: the trace context of the code that produced the event, so a consumer's work joins the producer's trace. They travel in the event, which carries them across the spool, an outbox and a job boundary. A publisher MAY also copy `traceparent` into a NATS header for its own instrumentation; consumers read the attribute.
@@ -219,6 +221,7 @@ The examples in `examples/` are the conformance fixtures and the one source of t
 | `actorclaimed.same` | `actorclaimed` differs from the attested identity | no |
 | `actorspace.role` | `actorspace` only with `actorrole` | yes |
 | `host.form` | `host`, when present, is a lower-case DNS label (§1) | yes |
+| `severity.value` | `severity`, when present, is `debug`, `info`, `warn` or `error` (§1) | yes |
 | `traceparent.form` | W3C `traceparent`, version 00, ids not all zeros | yes |
 | `tracestate.traceparent` | `tracestate` only with `traceparent` | yes |
 | `anfsv.required`, `anfsv.value` | `anfsv` present, the integer `1` | yes |

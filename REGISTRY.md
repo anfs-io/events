@@ -29,6 +29,7 @@ A type is `io.<namespace>.…` (SPEC.md §2). Only the owner defines types in it
 | `actorrun` | anfs-io | String | the run's id, a UUIDv7, set by the publisher that started the run | every namespace |
 | `spacepath` | anfs-io | String | the space's path when written; informational | every namespace |
 | `host` | anfs-io | String | the host the event was written on: a lower-case DNS label (`mbp2`); since 1.3.0 | every namespace |
+| `severity` | anfs-io | String | `debug`, `info`, `warn` or `error` (OpenTelemetry's names); absent: derived from the type's last segment (`failed`, `refused`, `denied`: `error`, else `info`); since 1.4.0 | every namespace |
 | `traceparent` | CloudEvents (distributed tracing) | String | W3C Trace Context `traceparent` | every namespace |
 | `tracestate` | CloudEvents (distributed tracing) | String | W3C Trace Context `tracestate`, at most 512 characters; only with `traceparent` | every namespace |
 | `anfsv` | anfs-io | Integer | `1`; required | every event |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+A minor version: an extension added. Every v1.3.0-valid event stays valid.
+
+- The `severity` extension (SPEC.md §1, §6's order, §10; REGISTRY.md): `debug`, `info`, `warn` or `error`, OpenTelemetry's log severity names, lower-case; rule `severity.value`. A reader that meets none derives it from the type's last segment (`failed`, `refused`, `denied`: `error`; any other: `info`), so events written before 1.4.0 have one when read. Examples: `site-failed-severity` (valid), `severity-bad` (invalid, schema).
+
 ## 1.3.0
 
 A minor version: an extension and data keys added. Every v1.2.0-valid event stays valid.
