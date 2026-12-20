@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.0
+
+anfs's first lockstep release (anfs-io/system's anfs-lje1i): the spec's versions now follow anfs's release, tagged with core and runtime as one (`v0.50.0`), this spec too when it did not change. The profile is the one 1.4.0 described: no rule, type, schema rule or example changed, and every event valid under 1.4.0 is valid under 0.50.0 (`anfsv` stays 1).
+
+- 1.1.0 to 1.4.0 below are 0.50.0's history: their entries stay, their tags (`v1.1.0` to `v1.4.0`) are deleted with the release. 1.0.0 was never tagged.
+- SPEC.md §11 (and README.md, AGENTS.md): the version is anfs's release; `anfsv` is the envelope's, independent of the tag; a REGISTRY.md change ships with anfs's next release instead of a minor version here. "since 1.3.0" and "since 1.4.0" read "since 0.50.0".
+- The manifest's `version` is `0.50.0`; the schema's `$id` names the `v0.50.0` tag (a name: v1.0.0 was never tagged).
+
 ## 1.4.0
 
 A minor version: an extension added. Every v1.3.0-valid event stays valid.
