@@ -128,3 +128,12 @@ Scope: `machine`. Actor: `podman`. Subject: the container's or pod's name.
 | `pod.created`, `pod.started`, `pod.stopped`, `pod.removed` | `id` (12 hex characters) |
 | `podman.connected` | none (`{}`); no subject |
 | `podman.disconnected` | `error`; no subject |
+
+### Errors and alerts (anfsd: the webhook receiver)
+
+This machine's own services posting to anfsd's receiver (`ANFSD_HOOKS_PORT`, loopback only, a token in the path). A doorbell, not the record: each says what identifies the problem and where to read it; the service (GlitchTip, Grafana) holds the rest. Scope: `machine`. Actor: the service that posted (`glitchtip`, `grafana`). Subject: the fingerprint, the key two posts of the same problem share; the same fingerprint is written again only when its `status` changed, or a day later. Data values are cut to 240 bytes.
+
+| Type | When | Data |
+| --- | --- | --- |
+| `error.created` | GlitchTip's project alert fired: a new issue (subject `glitchtip:<org>/issues/<id>`) | `source` (`glitchtip`), `fingerprint` (the subject), `issue` (the issue's page), `title`, `culprit`, `service` (the project), `environment`, `release`, `trace_id` (when the error was raised in a trace) |
+| `telemetry.alert` | a Grafana alert rule fired or resolved (subject `grafana:<the alert's fingerprint>`) | `source` (`grafana`), `fingerprint` (the subject), `status` (`firing`, `resolved`), `alert` (the rule), `service`, `route`, `status_code` (when the rule is by code), `summary`, `value`, `link` (the rule's page), `since` |

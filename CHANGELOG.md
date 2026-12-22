@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- REGISTRY.md: `io.anfs.error.created` and `io.anfs.telemetry.alert`, anfsd's webhook receiver's (GlitchTip's new issues, Grafana's alerts; anfs-mszto).
+
 ## 0.51.0
 
 The machine scope is `machine` on the wire, and anfs's `report.filed` is `report.created` (anfs-io/system's anfs-2l8z9: one word per thing). `anfsv` stays 1, and every event valid under 0.50.0 stays valid.
