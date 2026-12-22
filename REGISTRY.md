@@ -39,20 +39,20 @@ To register an extension: its name (`^[a-z0-9]{1,20}$`, not a name CloudEvents' 
 
 ## anfs's catalog (`io.anfs`)
 
-Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a key is left out when it has no value. The scope is the space id of the space the event concerns, or `host`. The types are core's `ANFS_EVENT_TYPES` (`lib/anfs/events.sh`).
+Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a key is left out when it has no value. The scope is the space id of the space the event concerns, or `machine`. The types are core's `ANFS_EVENT_TYPES` (`lib/anfs/events.sh`).
 
 ### Reports (core: `anfs report`)
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
-| `report.filed` | the space of the report file; `host` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 0.50.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut). Another host reads the report from it (`anfs report show <id> --host <host>`) |
-| `report.closed` | as `report.filed` | the report id | who closed it | `commit` (the fixing commit), `source` (the source alias it landed in) |
+| `report.created` (`report.filed` before 0.51.0) | the space of the report file; `machine` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 0.50.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut). Another host reads the report from it (`anfs report show <id> --host <host>`) |
+| `report.closed` | as `report.created` | the report id | who closed it | `commit` (the fixing commit), `source` (the source alias it landed in) |
 
 ### Sources (core: `anfs src update`)
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
-| `source.updated` | `host` | the source's alias (`core`) | who ran the update, or `anfsd` when a merge it performed moved the source | `from`, `to` (the HEAD commit before and after) |
+| `source.updated` | `machine` | the source's alias (`core`) | who ran the update, or `anfsd` when a merge it performed moved the source | `from`, `to` (the HEAD commit before and after) |
 
 ### Runs (anfsd: the supervisor)
 
@@ -79,7 +79,7 @@ A run is one agent started by a dispatch rule. Scope: the rule's space. Subject:
 
 ### Approvals (anfsd: the lander)
 
-An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `host` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused` (with `actorspace` and `actorrole` when it acts as a role). Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.
+An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `machine` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused` (with `actorspace` and `actorrole` when it acts as a role). Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.
 
 | Type | Data, besides the above |
 | --- | --- |
@@ -108,7 +108,7 @@ A lease is a role held in a space by one process at a time (a coordinator sessio
 
 ### Sites (stack: `cim`, the cloud-infrastructure-manager)
 
-A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `host`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
+A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `machine`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
 
 | Type | When | Data |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `ser
 
 ### Containers and pods (anfsd: the podman follower)
 
-Scope: `host`. Actor: `podman`. Subject: the container's or pod's name.
+Scope: `machine`. Actor: `podman`. Subject: the container's or pod's name.
 
 | Type | Data |
 | --- | --- |

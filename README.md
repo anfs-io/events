@@ -1,6 +1,6 @@
 # events
 
-The ANFS event spec: one CloudEvents 1.0 profile for every layer built on ANFS. It is the contract, and nothing else: no implementation code lives here. A tag of this repository is a version of the spec, and its versions are anfs's releases: the spec is tagged with core and runtime at every release (`v0.50.0`).
+The ANFS event spec: one CloudEvents 1.0 profile for every layer built on ANFS. It is the contract, and nothing else: no implementation code lives here. A tag of this repository is a version of the spec, and its versions are anfs's releases: the spec is tagged with core and runtime at every release (`v0.51.0`).
 
 ```
 SPEC.md                 the profile: the event, types and namespaces, space ids and sources, actors,
@@ -20,7 +20,7 @@ CHANGELOG.md            what each version changed
 
 Implementations vendor a tag's `schema/` and `examples/` into their own tests, with a `VERSION` file naming the tag, and assert the manifest: every valid example passes their validator and every invalid one fails it, their NATS subject for each valid example is the manifest's `subject`, and their id derivation gives each example's id from its `key`. Updating is copying a newer tag's files. Any language validates the schema with its own library (Go `santhosh-tekuri/jsonschema`, Ruby `json_schemer`, Python `jsonschema`) and adds the line rules SPEC.md §12 lists.
 
-The schema's `$id` is `https://raw.githubusercontent.com/anfs-io/events/v0.50.0/schema/event.v1.json` (an identifier, not where to fetch it: it changes only when the schema does, not with every release).
+The schema's `$id` is `https://raw.githubusercontent.com/anfs-io/events/v0.51.0/schema/event.v1.json` (an identifier, not where to fetch it: it changes only when the schema does, not with every release).
 
 ## Checking this repository
 
@@ -48,9 +48,10 @@ EVENTS = File.expand_path("fixtures/events", __dir__)
 SCHEMA = JSONSchemer.schema(Pathname("#{EVENTS}/schema/event.v1.json"))
 MANIFEST = JSON.parse(File.read("#{EVENTS}/examples/index.json"))
 
-# subject = "anfs.<scope>." + the type without "io."; scope = the space id in source, or host
+# subject = "anfs.<scope>." + the type without "io."; scope = the space id in source, or machine
+# (a source /<layer>/host, before 0.51.0, is the machine scope too)
 def nats_subject(event)
-  scope = event["source"][%r{\A/[a-z][a-z0-9-]*/(?:spaces/([a-z0-9]{10})|host)(?:/|\z)}, 1] || "host"
+  scope = event["source"][%r{\A/[a-z][a-z0-9-]*/(?:spaces/([a-z0-9]{10})|machine|host)(?:/|\z)}, 1] || "machine"
   "anfs.#{scope}.#{event["type"].delete_prefix("io.")}"
 end
 

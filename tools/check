@@ -43,7 +43,7 @@ MAX = 4096  # bytes, with the newline
 INT53 = 2**53 - 1
 UUID7 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 TIME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$")
-SOURCE = re.compile(r"^/[a-z][a-z0-9-]*/(host|spaces/([a-z0-9]{10}))(/[A-Za-z0-9._~-]+)*$")
+SOURCE = re.compile(r"^/[a-z][a-z0-9-]*/(machine|host|spaces/([a-z0-9]{10}))(/[A-Za-z0-9._~-]+)*$")
 TYPE = re.compile(r"^io\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$")
 FIELDS = ["file", "valid", "rule", "schema", "subject", "key", "about"]
 
@@ -72,7 +72,7 @@ def nats_subject(ev):
     m = SOURCE.match(ev.get("source", "")) if isinstance(ev.get("source"), str) else None
     if not m or not isinstance(ev.get("type"), str) or not TYPE.match(ev["type"]):
         return None
-    return "anfs." + (m.group(2) or "host") + "." + ev["type"][3:]
+    return "anfs." + (m.group(2) or "machine") + "." + ev["type"][3:]
 
 
 class Duplicate(Exception):

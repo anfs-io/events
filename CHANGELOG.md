@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.51.0
+
+The machine scope is `machine` on the wire, and anfs's `report.filed` is `report.created` (anfs-io/system's anfs-2l8z9: one word per thing). `anfsv` stays 1, and every event valid under 0.50.0 stays valid.
+
+- The machine scope (SPEC.md §1, §3, §5, §6; REGISTRY.md): writers write `source` `/<layer>/machine`, the spool directory `events/machine/`, the subject `anfs.machine.<type without io.>`. `host` was its name: a source `/<layer>/host` stays valid and readers read it as the machine scope (directory and subject token `machine`), so lines already written are never rewritten. `machine` joins `host` as reserved, never a space id. The schema's `source` pattern accepts both; the schema's `$id` names `v0.51.0`. A new source form under `anfsv` 1 (§11 says why): readers first.
+- The `host` extension, which says where an event was written, is unchanged.
+- REGISTRY.md: `io.anfs.report.created` (was `report.filed`; its data unchanged), and the scopes written `machine`.
+- Examples added (the released ones keep their bytes; the manifest's subjects for the `/…/host` ones are now `anfs.machine.…`): `report-created`, `source-updated-machine`, `cnfs-machine`. `tools/check` maps both forms to `machine`.
+
 ## 0.50.0
 
 anfs's first lockstep release (anfs-io/system's anfs-lje1i): the spec's versions now follow anfs's release, tagged with core and runtime as one (`v0.50.0`), this spec too when it did not change. The profile is the one 1.4.0 described: no rule, type, schema rule or example changed, and every event valid under 1.4.0 is valid under 0.50.0 (`anfsv` stays 1).

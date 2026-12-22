@@ -1,6 +1,6 @@
 # anfs events, profile v1
 
-Version 0.50.0 (`anfsv` 1): anfs's release, which this spec's versions follow (§11).
+Version 0.51.0 (`anfsv` 1): anfs's release, which this spec's versions follow (§11).
 
 This is the contract for events on the anfs bus: one CloudEvents 1.0 profile shared by every layer built on ANFS (anfs itself, cnfs's Rails apps, lgat's indexer, and whatever comes next). It says what an event is, who may name its types, how an event gets onto the bus, and what a consumer can rely on. It is language-neutral. anfs (`anfsd` and core's `lib/anfs/events.sh`) is the reference implementation on a development host; other implementations follow this text, `schema/event.v1.json` and the examples in `examples/`.
 
@@ -14,7 +14,7 @@ An event is one CloudEvents 1.0 event (spec 1.0.2) in the structured JSON format
 | --- | --- | --- |
 | `specversion` | required | `"1.0"` |
 | `id` | required | A UUIDv7 (RFC 9562), lower-case and hyphenated: `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`. Globally unique, so `id` alone (not `source` plus `id`) is the deduplication key. A fresh id has random bits; a derived id is allowed (§9). |
-| `source` | required | `/<layer>/spaces/<space id>[/<segment>…]` or `/<layer>/host[/<segment>…]` (§3). |
+| `source` | required | `/<layer>/spaces/<space id>[/<segment>…]` or `/<layer>/machine[/<segment>…]` (§3; `/<layer>/host` before 0.51.0). |
 | `type` | required | `io.<namespace>.<segment>(.<segment>)+`, each part `[a-z][a-z0-9-]*` (§2). |
 | `subject` | optional | A non-empty string, in the type's own terms (a report id, a container name, a transaction signature). |
 | `time` | required | UTC, RFC 3339, exactly milliseconds and `Z` (`2026-10-24T09:15:02.481Z`). Its milliseconds MUST equal the id's 48-bit timestamp. It is when the occurrence happened, as well as the producer knows it. |
@@ -27,7 +27,7 @@ An event is one CloudEvents 1.0 event (spec 1.0.2) in the structured JSON format
 | `actorrole` | extension, optional | The role the actor acted as, `^[a-z0-9][a-z0-9._-]*$`. It MAY appear without `actorspace` (a role in a space that has no id yet, as the bash emitter writes it). |
 | `actorrun` | extension, optional | The run an attesting publisher started the actor in: the run's id, a UUIDv7 (§4). |
 | `spacepath` | extension, optional | The space's path when the event was written (`anfs-dev`, `cnfs/apps`). Informational only: the space id in `source` is the identity. |
-| `host` | extension, optional | The host the event was written on: its short name, a lower-case DNS label, `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$` (`mbp2`, `mini`). Set by the producer (anfs: `ANFS_HOST`, else the short host name, lower-cased). It says where, never who or which scope: a space spans hosts, and `/anfs/host` is the host scope of whichever host wrote it. When the bus joins several hosts (one stream per host, gathered on a hub) it tells them apart; a reader that meets no `host` reads the event as its own host's. |
+| `host` | extension, optional | The host the event was written on: its short name, a lower-case DNS label, `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$` (`mbp2`, `mini`). Set by the producer (anfs: `ANFS_HOST`, else the short host name, lower-cased). It says where, never who or which scope: a space spans hosts, and `/anfs/machine` is the machine scope of whichever host wrote it. When the bus joins several hosts (one stream per host, gathered on a hub) it tells them apart; a reader that meets no `host` reads the event as its own host's. |
 | `severity` | extension, optional | How much the event matters to a person reading the log: `debug`, `info`, `warn` or `error` (OpenTelemetry's log severity names, lower-case; since 0.50.0). Set by the producer when it knows (anfs's emitter: `error` for a type whose verb is `failed`, `refused` or `denied`, `info` otherwise, unless the caller says). A reader that meets none derives it from the type's last segment: `failed`, `refused`, `denied` give `error`, any other `info` (§10). |
 | `traceparent` | extension, optional | CloudEvents' distributed tracing extension: a W3C Trace Context `traceparent`, `^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`, its trace id and parent id not all zeros (§10). |
 | `tracestate` | extension, optional | A W3C Trace Context `tracestate`, printable ASCII, 1 to 512 characters. Only together with `traceparent`. |
@@ -54,8 +54,8 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 
 - A type is `io.<namespace>.<rest>`. Each namespace is owned by one layer and listed in `REGISTRY.md`: `anfs` (anfs-io), `cnfs`, `lgat`; `rws` and `roteoh` are reserved for theirs. A tool that is not a layer registers a namespace the same way when it publishes types of its own.
 - Only a namespace's owner defines types in it and documents them. anfs's catalog is in `REGISTRY.md`; other layers keep theirs in their own repositories and link them from it.
-- Inside its namespace the owner chooses the depth. anfs uses `<noun>.<verb>` (`io.anfs.report.filed`); cnfs `<engine>.<noun>.<verb>` (`io.cnfs.partitia.report.filed`); lgat `<program>.<event>` (`io.lgat.escrow.payment.settled`, mapped from Anchor's `PaymentSettled` by a table, not mechanically). Verbs are past tense: an event is a fact.
-- **The short type** is what people and rules type: `--type` filters and dispatch rules' `on.type`. It drops `io.anfs.` from anfs's types and `io.` from every other namespace's: `report.filed`, `cnfs.partitia.report.filed`. So that it stays unambiguous, no `io.anfs` type's first segment may be a registered namespace (no `io.anfs.cnfs.…`). NATS subjects do not use the short type (§5).
+- Inside its namespace the owner chooses the depth. anfs uses `<noun>.<verb>` (`io.anfs.report.created`); cnfs `<engine>.<noun>.<verb>` (`io.cnfs.partitia.report.filed`); lgat `<program>.<event>` (`io.lgat.escrow.payment.settled`, mapped from Anchor's `PaymentSettled` by a table, not mechanically). Verbs are past tense: an event is a fact.
+- **The short type** is what people and rules type: `--type` filters and dispatch rules' `on.type`. It drops `io.anfs.` from anfs's types and `io.` from every other namespace's: `report.created`, `cnfs.partitia.report.filed`. So that it stays unambiguous, no `io.anfs` type's first segment may be a registered namespace (no `io.anfs.cnfs.…`). NATS subjects do not use the short type (§5).
 - A type's data may grow: a new key is compatible. Removing a key or changing its meaning needs a new type.
 
 ## 3. Space ids and sources
@@ -64,21 +64,22 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 
 - A space id is 10 characters of `[a-z0-9]` (`^[a-z0-9]{10}$`); readers accept exactly that.
 - It is random. anfs generates ids from `a-z2-7` (32^10, about 2^50: `anfs_space_id_new`, `wsm id`); another generator MUST be random over at least that alphabet and length, so ids stay unique across layers without coordination.
-- It is made once, never changed and never reused. It survives renames and moves of the space. `host` is reserved and is never a space id.
+- It is made once, never changed and never reused. It survives renames and moves of the space. `machine` and `host` are reserved and are never space ids.
 - It is the scope everywhere: in `source`, in the spool's directory (§6), as the second token of a NATS subject (§5), in `actorspace`.
 - A layer's tenant that is a space (an organization in a cnfs app) has a space id by this rule, generated once and stored beside the tenant's own primary key, which stays the app's. Events never carry the app's key as a scope.
 
 ### 3.2 Sources
 
-`source` is `/<layer>/spaces/<space id>` or `/<layer>/host`, optionally followed by segments the layer owns:
+`source` is `/<layer>/spaces/<space id>` or `/<layer>/machine`, optionally followed by segments the layer owns:
 
 ```
-^/[a-z][a-z0-9-]*/(host|spaces/[a-z0-9]{10})(/[A-Za-z0-9._~-]+)*$
+^/[a-z][a-z0-9-]*/(machine|host|spaces/[a-z0-9]{10})(/[A-Za-z0-9._~-]+)*$
 ```
 
 - `<layer>` names the producing layer: `/cnfs/spaces/m2vq7cfr4k/partitia` is cnfs's partitia app in that space. It SHOULD be the type's namespace; it differs when one layer's producer emits another's type (anfs's `anfs report`, run in a cnfs space, still writes `/anfs/spaces/<id>`). Validators check the grammar, not the registry, so a new layer needs no validator release.
-- **The scope** of an event is the space id in its source, or `host`, whatever the layer. Where an event happened is a space, which every layer shares.
-- anfs writes exactly `/anfs/spaces/<id>` and `/anfs/host`.
+- **The scope** of an event is the space id in its source, or `machine`, whatever the layer. Where an event happened is a space, which every layer shares.
+- **`host` is the machine scope's name before 0.51.0.** Writers MUST write `machine`; readers MUST read a source of `/<layer>/host[/…]` as the machine scope (its spool directory `machine`, its subject token `machine`), so the lines already written stay valid and are never rewritten.
+- anfs writes exactly `/anfs/spaces/<id>` and `/anfs/machine`.
 
 ## 4. Actors: asserted in development, attested in production
 
@@ -98,13 +99,13 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 
 | Event | Subject |
 | --- | --- |
-| `io.anfs.report.filed` in space `tkj76y3nfx` | `anfs.tkj76y3nfx.anfs.report.filed` |
-| `io.anfs.container.started` on the host | `anfs.host.anfs.container.started` |
+| `io.anfs.report.created` in space `tkj76y3nfx` | `anfs.tkj76y3nfx.anfs.report.created` |
+| `io.anfs.container.started` in the machine scope | `anfs.machine.anfs.container.started` |
 | `io.cnfs.partitia.report.filed` in space `m2vq7cfr4k` | `anfs.m2vq7cfr4k.cnfs.partitia.report.filed` |
 | `io.lgat.escrow.payment.settled` in space `q7mwx4ne2r` | `anfs.q7mwx4ne2r.lgat.escrow.payment.settled` |
 
 - The first token names the bus and its protocol, the second the scope, the third the type's namespace. The mapping is mechanical both ways: subject = `anfs.<scope>.` + type without `io.`; type = `io.` + the subject from its third token; scope = its second token. No registry is needed to read a subject.
-- **Filters:** a space `anfs.<id>.>`; a namespace `anfs.*.<namespace>.>` (`anfs.*.cnfs.>`, `anfs.*.anfs.>`); a kind `anfs.*.anfs.report.>`; one type in one space `anfs.<id>.anfs.report.filed`.
+- **Filters:** a space `anfs.<id>.>`; a namespace `anfs.*.<namespace>.>` (`anfs.*.cnfs.>`, `anfs.*.anfs.>`); a kind `anfs.*.anfs.report.>`; one type in one space `anfs.<id>.anfs.report.created`.
 - **One stream, `ANFS`, on `anfs.>`, holds every layer.** JetStream deduplicates by `Nats-Msg-Id` per stream, so one stream is what makes "deduplicate by id" hold across layers and across both ways in. A space's grant or filter stays one subject (`anfs.<id>.>`); a layer's publish permission is one subject (`anfs.*.<layer>.>`) that cannot match another layer's types.
 - In production a layer runs its own NATS (or none); the same scheme carries over unchanged.
 - **Several hosts, one bus** (since 0.50.0): each host keeps its own stream `ANFS` in a JetStream domain named after its `host`, so it works alone; a hub's `ANFS` sources the others' over NATS leaf node connections (a star: the hub holds every host's events, a host holds its own). The subjects stay as above, with no host in them: `host` (§1) tells the hosts apart. A message is never forwarded across a leaf connection on `anfs.>` itself, only through sourcing, so each event is stored once per stream, by its id.
@@ -113,8 +114,8 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 
 On a host with anfs, a producer in any language appends to the spool and anfsd ships it to the bus. The producer needs no NATS client.
 
-- **Path:** `${XDG_STATE_HOME:-$HOME/.local/state}/anfs/events/<scope>/<YYYY-MM>.jsonl`, `<scope>` the source's space id or `host`, the month the event's `time` (UTC). The directory is created when missing (mode 0755), the file with mode 0644. `<YYYY-MM>.bus.jsonl` beside it is the recorder's (§7.3): producers never write it.
-- **The scope** is the top-level `id:` of the nearest `space.yml` at or above the producer's working directory (a Rails app's root); with none, or none with an id, the host scope.
+- **Path:** `${XDG_STATE_HOME:-$HOME/.local/state}/anfs/events/<scope>/<YYYY-MM>.jsonl`, `<scope>` the source's space id or `machine`, the month the event's `time` (UTC). The directory is created when missing (mode 0755), the file with mode 0644. `<YYYY-MM>.bus.jsonl` beside it is the recorder's (§7.3): producers never write it.
+- **The scope** is the top-level `id:` of the nearest `space.yml` at or above the producer's working directory (a Rails app's root); with none, or none with an id, the machine scope.
 - **One event per line**, UTF-8, ended by `\n`, in the **canonical form**: compact JSON (no whitespace outside strings), `data` the last member, `anfsv` written as `"anfsv":1`. The bash reader relies on it: it reads the attributes before the first `,"data":`. Attribute order before `data` is free; anfs writes `specversion`, `id`, `source`, `type`, `subject`, `time`, `datacontenttype`, `actor`, `actorclaimed`, `actorspace`, `actorrole`, `actorrun`, `spacepath`, `host`, `severity`, `traceparent`, `tracestate`, other extensions, `anfsv`, `data`. Ruby's `JSON.generate`, Python's `json.dumps(event, separators=(",", ":"))` and Go's `encoding/json` produce it from a map built in that order.
 - **Atomic append, no locks:** the whole line in one `write(2)` on a descriptor opened with `O_APPEND`, at most 4096 bytes, on a local filesystem (not NFS). Bash: `cat >> "$f" <<< "$line"` (`printf` splits the write on macOS). Go: `os.OpenFile(f, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)` then one `Write`. Ruby: `File.open(f, File::WRONLY | File::APPEND | File::CREAT, 0o644) { _1.syswrite(line) }`. Python: `os.write(fd, line)` on `os.open(f, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)`.
 - **Never** rewrite, truncate or delete a line. The files are kept. An emit never fails its caller: a refused or failed write is a warning.
@@ -189,6 +190,7 @@ The derivation departs from RFC 9562's SHOULD that those bits be random, knowing
 - anfs-io owns the versions, as the anfs-dev space's: the maintainer drafts, the person approves and tags. Layers own their namespaces' types and version them in their own repositories without a release here; they change this spec (a namespace, an extension) by a pull request to `REGISTRY.md`, which ships with anfs's next release.
 - **No `anfsv` change** for what every v1 reader already tolerates: a new type, a new data key, a registered extension, a new namespace.
 - **An `anfsv` change** for anything that makes a v1-valid event invalid or changes an attribute's meaning: `data` other than an object, a new source form, a larger size limit.
+- **0.51.0's `/<layer>/machine`** is a new source form kept at `anfsv` 1, the one exception so far: every reader then was anfs's own and was released with it, `host` stays valid (read as `machine`, §3.2), so no line already written becomes invalid; a reader older than 0.51.0 refuses the new form, so readers go first.
 - **Deploy order on a change:** readers and shippers first, writers last. A writer writes the lowest `anfsv` that expresses the event.
 
 ## 12. Conformance
