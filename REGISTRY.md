@@ -106,6 +106,15 @@ A lease is a role held in a space by one process at a time (a coordinator sessio
 | `lease.released` | the holder gave it up | `claim`, `reason` (`explicit`, `session-end`, `clear`) |
 | `lease.expired` | written by the taker just before its `lease.claimed`, when it takes an expired or dead lease | `claim` (the old claim), `holder` (the old holder's actor), `why` (`ttl`, `dead`, `reused`: the pid runs another process), `renewed` (the last renewal, UTC) |
 
+### Contexts (core: `cxm`)
+
+A space's context (anfs-rcld0): what `cxm gather` read of the space, recorded in its docs store when it changed. Scope: the space. Subject: the space's path (`anfs/marketing`). Actor: who ran it (anfsd for the schedule's run).
+
+| Type | When | Data |
+| --- | --- | --- |
+| `context.gathered` | every run of `cxm gather` (not `-n`), changed or not: the audit of when it ran | `changed` (`true` when a record was written), `record` (the store's `context/<YYYY-MM-DD>THHMM-<space>.md`: the one written, else the latest), `digest` (`sha256:<hex>`, of the facts) |
+| `context.rendered` | CONTEXT.md was written (it differed from the file there) | `record` (the record it was rendered from), `file` (`CONTEXT.md`) |
+
 ### Sites (stack: `cim`, the cloud-infrastructure-manager)
 
 A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `machine`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
