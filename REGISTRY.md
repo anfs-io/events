@@ -77,6 +77,20 @@ A run is one agent started by a dispatch rule. Scope: the rule's space. Subject:
 | `output_tokens` | output tokens (decimal) | `gen_ai.usage.output_tokens` |
 | `cost_usd` | the harness's own cost figure in US dollars, an estimate (decimal, `1.8423`) | |
 
+### Long-running agents (anfsd: the resident supervisor)
+
+A long-running agent is a space's `agents:` entry with `run: always`, which agm declares (`agm up`, `agm down`) and anfsd keeps running (`agm __exec <space>/<role>`); unlike a run it has no end of its own. Scope: the agent's space. Subject: the role (`coordinator`). Actor: `anfsd`. `spacepath` is set. Every type has `role`, and `definition` (the agent definition, `<org>/<name>`) and `harness` when known. No `severity` is written: it is derived (`agent.failed` is `error`).
+
+| Type | When | Data, besides the above |
+| --- | --- | --- |
+| `agent.started` | anfsd started it: after `agm up`, or after a wish or a limit that stopped it passed (`agm resume`, spend leaving the window) | `pid` (decimal), `session` (`interactive`, `headless`), `by` (who ran `agm up`, as its marker says) |
+| `agent.restarted` | anfsd started it again after an end it did not ask for, once the backoff passed | `pid`, `session`, `restarts` (since `agm up`, decimal), `exit` (the last end's status, when anfsd saw it) |
+| `agent.adopted` | anfsd started and found it still running from its last run (an anfsd restart, which leaves agents running) | `pid`; `definition` and `harness` left out |
+| `agent.stopped` | anfsd stopped it while it ran | `reason` (`down`: `agm down`; `paused`: dispatch is paused; `off`: `ANFSD_AGENTS=off` or the space's `dispatcher: none`; `invalid`: its space.yml or role does not validate; `undeclared`: no longer in `agm status`), `by` (for `down`, who ran `agm down`), `detail` |
+| `agent.budget-exceeded` | it reached a limit, written once as it enters anfsd's `budget` state; stopped when it ran, started again (`agent.started`) once the spend leaves the window | `limit` (`agent`: its `budget_usd` over the last 24 h; `daily`: the machine's daily ceiling, which counts runs and agents), `spent_usd` (its spend over 24 h, decimal), `budget_usd` (when it has one), `detail` |
+| `agent.failed` | it ended too often: five ends within ten minutes leave it `crashed` until `agm up` again | `reason` (`crashed`), `ends` (decimal), `window` (`10m0s`), `exit` (the last end's status, when known), `detail` |
+| `agent.waiting` | its session is blocked on the person (the session host's status turned `blocked`, or its reason changed), seen at anfsd's next look (`ANFSD_AGENTS_TICK`) | `reason` (the session host's: `permission`, `question`, `auth`, `error`; left out when the host does not say), `session` |
+
 ### Approvals (anfsd: the lander)
 
 An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `machine` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused` (with `actorspace` and `actorrole` when it acts as a role). Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.

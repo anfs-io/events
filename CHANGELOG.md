@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- REGISTRY.md: `io.anfs.agent.started`, `agent.restarted`, `agent.adopted`, `agent.stopped`, `agent.budget-exceeded`, `agent.failed` and `agent.waiting`, anfsd's long-running agents (agm; anfs-1msga).
 - REGISTRY.md: `io.anfs.error.created` and `io.anfs.telemetry.alert`, anfsd's webhook receiver's (GlitchTip's new issues, Grafana's alerts; anfs-mszto).
 
 ## 0.51.0
