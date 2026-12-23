@@ -130,6 +130,14 @@ A lease is a role held in a space by one process at a time (a coordinator sessio
 | `lease.released` | the holder gave it up | `claim`, `reason` (`explicit`, `session-end`, `clear`) |
 | `lease.expired` | written by the taker just before its `lease.claimed`, when it takes an expired or dead lease | `claim` (the old claim), `holder` (the old holder's actor), `why` (`ttl`, `dead`, `reused`: the pid runs another process), `renewed` (the last renewal, UTC) |
 
+### Spaces (core: `wsm`)
+
+A space completed on entering it (anfs-7lsa5: `wsm enter`, which `wsm cd` and an agent session's start run): what `wsm ls` called incomplete or stale, done as the space's `wsm.on_enter` setting says. Scope: the space. Subject: the space's path (`rws`). Actor: who entered it (`claude:<session8>` at a Claude Code session's start, the person at a shell).
+
+| Type | When | Data |
+| --- | --- | --- |
+| `space.completed` | entering the space did something (a run that did nothing writes none) | `on_enter` (`auto`, `ask`), `did` (what it did, `, `-separated: `linked 1 file, cloned infra`), `left` (what it left for `wsm install`, when any: with `ask` and no terminal, or declined: `clone infra`) |
+
 ### Contexts (core: `cxm`)
 
 A space's context (anfs-rcld0): what `cxm gather` read of the space, recorded in its docs store when it changed. Scope: the space. Subject: the space's path (`anfs/marketing`). Actor: who ran it (anfsd for the schedule's run).
