@@ -115,6 +115,14 @@ A space's context (anfs-rcld0): what `cxm gather` read of the space, recorded in
 | `context.gathered` | every run of `cxm gather` (not `-n`), changed or not: the audit of when it ran | `changed` (`true` when a record was written), `record` (the store's `context/<YYYY-MM-DD>THHMM-<space>.md`: the one written, else the latest), `digest` (`sha256:<hex>`, of the facts) |
 | `context.rendered` | CONTEXT.md was written (it differed from the file there) | `record` (the record it was rendered from), `file` (`CONTEXT.md`) |
 
+### Schedules (anfsd: a package's scheduled command)
+
+A package declares a command anfsd runs on its clock (anfs-qn379: package.yml's `meta.schedule`, `{name, every, run, timeout}`; cxm's `cxm gather --due -a --commit`, rsm's `rsm run --due -a --commit`). A run that passes is no event (the command's own are its record: `context.gathered`); one that fails is. Scope: `machine`. Subject: `<org>/<package>/<name>` (`anfs/cxm/context`). Actor: `anfsd`.
+
+| Type | When | Data |
+| --- | --- | --- |
+| `schedule.failed` | the command exited non-zero, could not start, or ran past its timeout (stopped: SIGTERM, then SIGKILL) | `package`, `name`, `exit` (its exit code, `-1` when it did not start or was killed), `reason` (`exit`, `start`, `timeout`, or `anfsd stopped` when anfsd stopped during the run); its output is `~/.local/state/anfsd/schedule/<org>/<package>/<name>/out.log` |
+
 ### Sites (stack: `cim`, the cloud-infrastructure-manager)
 
 A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `machine`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
