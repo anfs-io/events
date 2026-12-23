@@ -45,7 +45,7 @@ Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
-| `report.created` (`report.filed` before 0.51.0) | the space of the report file; `machine` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 0.50.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut). Another host reads the report from it (`anfs report show <id> --host <host>`) |
+| `report.created` (`report.filed` before 0.51.0) | the space of the report file; `machine` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 0.50.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut); since 0.52.0 `item` (its docs store item's id, `anfs-7k3q`, when the report is a docs store's item: the coordinator it wakes reads it). Another host reads the report from it (`anfs report show <id> --host <host>`) |
 | `report.closed` | as `report.created` | the report id | who closed it | `commit` (the fixing commit), `source` (the source alias it landed in) |
 
 ### Sources (core: `anfs src update`)

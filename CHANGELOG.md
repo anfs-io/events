@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- REGISTRY.md: `io.anfs.report.created` carries `item`, the docs store's item id, when the report is one (anfs-6o1zb: the coordinator it wakes reads the item).
 - REGISTRY.md: `io.anfs.agent.started`, `agent.restarted`, `agent.adopted`, `agent.stopped`, `agent.budget-exceeded`, `agent.failed` and `agent.waiting`, anfsd's long-running agents (agm; anfs-1msga).
 - REGISTRY.md: `io.anfs.error.created` and `io.anfs.telemetry.alert`, anfsd's webhook receiver's (GlitchTip's new issues, Grafana's alerts; anfs-mszto).
 
