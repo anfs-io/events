@@ -129,6 +129,14 @@ A space's context (anfs-rcld0): what `cxm gather` read of the space, recorded in
 | `context.gathered` | every run of `cxm gather` (not `-n`), changed or not: the audit of when it ran | `changed` (`true` when a record was written), `record` (the store's `context/<YYYY-MM-DD>THHMM-<space>.md`: the one written, else the latest), `digest` (`sha256:<hex>`, of the facts) |
 | `context.rendered` | CONTEXT.md was written (it differed from the file there) | `record` (the record it was rendered from), `file` (`CONTEXT.md`) |
 
+### The guard (core: `agm`)
+
+A space's guard (anfs-1cmao: the before-edit hook's, `agm help guard`) let past by the person for a while. Scope: the space. Subject: the space's path (`anfs`). Actor: the person who ran it (`agm skip`, at a terminal: never an agent).
+
+| Type | When | Data |
+| --- | --- | --- |
+| `guard.skipped` | `agm skip` let changes on the space's default branches through (the space and the spaces below it that inherit its level) | `space`, `until` (UTC), `reason`, `by` |
+
 ### Schedules (anfsd: a package's scheduled command)
 
 A package declares a command anfsd runs on its clock (anfs-qn379: package.yml's `meta.schedule`, `{name, every, run, timeout}`; cxm's `cxm gather --due -a --commit`, rsm's `rsm run --due -a --commit`). A run that passes is no event (the command's own are its record: `context.gathered`); one that fails is. Scope: `machine`. Subject: `<org>/<package>/<name>` (`anfs/cxm/context`). Actor: `anfsd`.
