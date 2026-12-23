@@ -91,6 +91,16 @@ A long-running agent is a space's `agents:` entry with `run: always`, which agm 
 | `agent.failed` | it ended too often: five ends within ten minutes leave it `crashed` until `agm up` again | `reason` (`crashed`), `ends` (decimal), `window` (`10m0s`), `exit` (the last end's status, when known), `detail` |
 | `agent.waiting` | its session is blocked on the person (the session host's status turned `blocked`, or its reason changed), seen at anfsd's next look (`ANFSD_AGENTS_TICK`) | `reason` (the session host's: `permission`, `question`, `auth`, `error`; left out when the host does not say), `session` |
 
+
+Messages between sessions (`agm send`, the herdr spike, anfs-1msga): written by agm in the
+recipient's space; actor the sender's (an agent's `ANFS_AS`, else the person's shell). Subject: the
+recipient's role, or its number in the space for an ad-hoc session.
+
+| Type | When | Data, besides the above |
+| --- | --- | --- |
+| `agent.message` | `agm send` recorded a message to a session | `id` (agm's), `from` (the sender's friendly name, or `shell:<user>`), `to` (the recipient's friendly name), `text`, `delivered` (`true`: it went in, the recipient was idle; `false`: it waits in the recipient's outbox) |
+| `agent.delivered` | a waiting message went in, at the recipient's idle (`agm session watch`) | `id` (the `agent.message`'s), `to` |
+
 ### Approvals (anfsd: the lander)
 
 An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `machine` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused` (with `actorspace` and `actorrole` when it acts as a role). Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.
