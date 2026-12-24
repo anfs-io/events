@@ -107,11 +107,22 @@ An approval is a step of landing a run's work (or a job worked by hand) that wai
 | `approval.done` | `result` |
 | `approval.failed` | `reason` (the step, or `interrupted`), `detail` |
 
-### Inbox (anfsd: unhandled work)
+### Unhandled work (anfsd)
+
+Work nobody handled (an event a rule matched that no run took, or a run's outcome left to the person) is a message the person answers with `agm message answer <id> redispatch|dismiss`. The type keeps its name.
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
 | `inbox.dismissed` | the rule's space | the run id | the answerer | `run`, `rule`, `trigger`, `reason`, `via` |
+
+### Messages (agm: `agm message`)
+
+A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender for `message.sent` (an agent's `ANFS_AS`, else the person's shell), the answerer for `message.answered`, with `actorspace` and `actorrole` when it acts as a role. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above.
+
+| Type | When | Data |
+| --- | --- | --- |
+| `message.sent` | a note or a report was sent to the space's coordinator; in the coordinator's default wake set | `kind` (`note`, `report`), `from` (the sender: its `ANFS_AS`, else the actor), `summary` (the text's first line, at most 200 characters; the text is agm's) |
+| `message.answered` | the coordinator (or the person) answered it, once | `kind`, `verb` (`done`), `reason` (when given) |
 
 ### Leases (core: `wsm lease`)
 

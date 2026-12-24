@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- REGISTRY.md: `io.anfs.message.sent` and `message.answered`, agm's (a note or a report to a space's coordinator, `agm message`; anfs-iwpr3). `inbox.dismissed` is unchanged, under "Unhandled work"; SPEC.md §4 names `agm message answer` where it said anfs's inbox.
 - REGISTRY.md: `io.anfs.report.created` and `report.closed` are gone, and `approval.requested`'s `report`: nothing emits them since `anfs bug` and anfsd's report sink went (anfs-tu6kr). The examples that use them stay: they show the envelope, not the type.
 - REGISTRY.md: `io.anfs.space.completed`, wsm's (a space completed on entering it, as its `wsm.on_enter` says; anfs-7lsa5).
 - REGISTRY.md: `io.anfs.report.created` carries `item`, the docs store's item id, when the report is one (anfs-6o1zb: the coordinator it wakes reads the item).
