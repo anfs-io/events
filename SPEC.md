@@ -88,7 +88,7 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 - **`actorclaimed`.** An attesting publisher that receives a different claim keeps it in `actorclaimed`, so the record shows the attempt instead of erasing it. Its value is the claimed actor, followed by ` as <actorspace>` when the claim named a space (`shell:roberto as tkj76y3nfx`; before 0.52.0 ` as <actorspace>/<actorrole>`). It is present only when the claim differs from the attested identity written the same way (rule `actorclaimed.same`). Readers show `actor`; `actorclaimed` is evidence, never an identity.
 - **`actorrun`.** A publisher that started the actor in a run (anfsd's supervisor) MAY name the run's id. A consumer that guards against an agent reacting to its own events uses `actorrun` when present.
 - On the development bus, a layer's publisher user (§7.2) attests the layer, since it can publish only its layer's subjects; it does not attest the actor.
-- Approvals never come from an event's actor: they come through the person's answer (`agm message answer`, anfsd's one way in for an answer).
+- Approvals never come from an `approval.*` event: they come through the person's answer, `message.answered` as `agm message answer` writes it (anfs-1e99h), which anfsd acts on only when the line is its own host's, no run wrote it (no `actorrun`) and its actor is no claim (no `actorclaimed`).
 
 ## 5. Subjects on NATS
 

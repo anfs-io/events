@@ -90,7 +90,7 @@ An approval is a step of landing a run's work (or a job worked by hand) that wai
 | `approval.refused` | `via`, `reason` |
 | `approval.expired` | `reason` (`moved`, `diverged`, `gone`, `canceled`, `superseded`), `detail` |
 | `approval.done` | `result` |
-| `approval.failed` | `reason` (the step, or `interrupted`), `detail` |
+| `approval.failed` | `reason` (the step, `interrupted`, or `invalid`: an ask anfsd could not record, its subject the ask's id), `detail` |
 
 ### Unhandled work (anfsd)
 
@@ -102,12 +102,12 @@ Work nobody handled (an event a rule matched that no run took, or a run's outcom
 
 ### Messages (agm: `agm message`)
 
-A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender's session for `message.sent` (a run's, else the person's shell), the answerer for `message.answered`. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above.
+A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender's session for `message.sent` (a run's, else the person's shell), the answerer for `message.answered`. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above; their answers and asks are these events too (anfs-1e99h: the bus is the inbox's transport): anfsd's consumer `anfsd-inbox` acts on a `message.answered` of kind `approval` or `unhandled`, and a `message.sent` of kind `approval`, only when the line is its host's, no run wrote it (no `actorrun`) and its actor is no claim (no `actorclaimed`). Scope: the approval's space (an ask: the space it was asked from, else `machine`); subject: the approval's id, the run's (unhandled), or the ask's (a new approval's, agm's).
 
 | Type | When | Data |
 | --- | --- | --- |
-| `message.sent` | a note or a report was sent to the space's coordinator; in the coordinator's default wake set | `kind` (`note`, `report`), `from` (the sender: the actor), `summary` (the text's first line, at most 200 characters; the text is agm's) |
-| `message.answered` | the coordinator (or the person) answered it, once | `kind`, `verb` (`done`), `reason` (when given) |
+| `message.sent` | a note or a report was sent to the space's coordinator (in the coordinator's default wake set); or an approval asked for a job worked in by hand (`agm message send --to person --ask`) | `kind` (`note`, `report`, `approval`), `from` (the sender: the actor), `summary` (the text's first line, at most 200 characters; the text is agm's); an approval's: `step` (`merge`, `install`, `push`), `job`, `repos` (space-separated; none: the job's) |
+| `message.answered` | the coordinator (or the person) answered it, once; an approval or unhandled work answered by the person (`agm message answer`), which anfsd then acts on (`approval.given`, `.refused`, `inbox.dismissed`) | `kind` (`note`, `report`, `approval`, `unhandled`), `verb` (`done`; `approve`, `refuse`; `dismiss`), `reason` (when given); an approval's and unhandled work's: `via` (`cli`, `ui`), `through` (`install`, `push`: a run's later steps given with its merge), `terminal` (`true`: given at a terminal, the id typed back) |
 
 ### Leases (agm: `agm session take`)
 
