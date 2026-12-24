@@ -41,13 +41,6 @@ To register an extension: its name (`^[a-z0-9]{1,20}$`, not a name CloudEvents' 
 
 Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a key is left out when it has no value. The scope is the space id of the space the event concerns, or `machine`. The types are core's `ANFS_EVENT_TYPES` (`lib/anfs/events.sh`).
 
-### Reports (core: `anfs report`)
-
-| Type | Scope | Subject | Actor | Data |
-| --- | --- | --- | --- | --- |
-| `report.created` (`report.filed` before 0.51.0) | the space of the report file; `machine` for a GitHub issue | the report id (`r-20261023-1`) | who ran `anfs report` | `package` (when given), `title`, `to` (`file` or `github`), `repo` (for `github`); since 0.50.0 `summary` (a file's report: its text without the diagnostics, cut at a character boundary so the event stays under the size limit with room for a stamp, at most 2048 bytes escaped) and `summary_cut` (`true` when it was cut); since 0.52.0 `item` (its docs store item's id, `anfs-7k3q`, when the report is a docs store's item: the coordinator it wakes reads it). Another host reads the report from it (`anfs report show <id> --host <host>`) |
-| `report.closed` | as `report.created` | the report id | who closed it | `commit` (the fixing commit), `source` (the source alias it landed in) |
-
 ### Sources (core: `anfs src update`)
 
 | Type | Scope | Subject | Actor | Data |
@@ -107,7 +100,7 @@ An approval is a step of landing a run's work (or a job worked by hand) that wai
 
 | Type | Data, besides the above |
 | --- | --- |
-| `approval.requested` | `to` (`person`), `policy`, `trigger` (the id of the event that started the run), `report`; per step: `repos`, `bases`, `heads`, `commits`, `files` (merge: `<repo>=<value>`, comma-separated), `packages` (install), `repos`, `remote` (push), `was`, `now` (policy) |
+| `approval.requested` | `to` (`person`), `policy`, `trigger` (the id of the event that started the run); per step: `repos`, `bases`, `heads`, `commits`, `files` (merge: `<repo>=<value>`, comma-separated), `packages` (install), `repos`, `remote` (push), `was`, `now` (policy) |
 | `approval.given` | `via` (`cli`, `ui`, `auto`), `through` (`install` or `push`: the later steps given with it), `from` (the approval it was given through) |
 | `approval.refused` | `via`, `reason` |
 | `approval.expired` | `reason` (`moved`, `diverged`, `gone`, `canceled`, `superseded`), `detail` |
