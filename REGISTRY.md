@@ -23,9 +23,9 @@ A type is `io.<namespace>.…` (SPEC.md §2). Only the owner defines types in it
 | Name | Owner | Type | Values | On |
 | --- | --- | --- | --- | --- |
 | `actor` | anfs-io | String | `<kind>[:<name>]`, at most 128 bytes; required | every event |
-| `actorclaimed` | anfs-io | String | `<actor>[ as [<space id>]/<role>]`: the claim an attesting publisher replaced | every namespace |
-| `actorspace` | anfs-io | String | a space id; only with `actorrole` | every namespace |
-| `actorrole` | anfs-io | String | `^[a-z0-9][a-z0-9._-]*$` | every namespace |
+| `actorclaimed` | anfs-io | String | `<actor>[ as <space id>]`: the claim an attesting publisher replaced | every namespace |
+| `actorspace` | anfs-io | String | the space id the actor acted for | every namespace |
+| `actorrole` | anfs-io | retired (0.52.0) | never written; reserved, readers ignore it | none |
 | `actorrun` | anfs-io | String | the run's id, a UUIDv7, set by the publisher that started the run | every namespace |
 | `spacepath` | anfs-io | String | the space's path when written; informational | every namespace |
 | `host` | anfs-io | String | the host the event was written on: a lower-case DNS label (`mbp2`); since 0.50.0 | every namespace |
@@ -53,7 +53,7 @@ A run is one agent started by a dispatch rule. Scope: the rule's space. Subject:
 
 | Type | Data |
 | --- | --- |
-| `run.submitted` | `rule`, `role`, `harness`, `event` (the id of the event that matched), `job` (when the rule makes one) |
+| `run.submitted` | `rule`, `harness`, `event` (the id of the event that matched), `job` (when the rule makes one) |
 | `run.rejected` | `rule`, `reason` (`stale`, `rate`, `queue`, `loop`), `event` |
 | `run.working` | `rule`, `harness`, `attempt`, `job` and `branch` (when the rule makes a job); after the harness ended, `step` (`verify`, `merge`, `install`, `push`: the landing step under way) |
 | `run.auth-required` | `rule`, `job`, `step` (the landing step waiting), `approval` (the approval id): the run waits on the person (A2A's `auth-required`); not written when the approval is answered `auto` |
@@ -70,33 +70,18 @@ A run is one agent started by a dispatch rule. Scope: the rule's space. Subject:
 | `output_tokens` | output tokens (decimal) | `gen_ai.usage.output_tokens` |
 | `cost_usd` | the harness's own cost figure in US dollars, an estimate (decimal, `1.8423`) | |
 
-### Long-running agents (anfsd: the resident supervisor)
+### Messages between sessions (agm)
 
-A long-running agent is a space's `agents:` entry with `run: always`, which agm declares (`agm up`, `agm down`) and anfsd keeps running (`agm __exec <space>/<role>`); unlike a run it has no end of its own. Scope: the agent's space. Subject: the role (`coordinator`). Actor: `anfsd`. `spacepath` is set. Every type has `role`, and `definition` (the agent definition, `<org>/<name>`) and `harness` when known. No `severity` is written: it is derived (`agent.failed` is `error`).
-
-| Type | When | Data, besides the above |
-| --- | --- | --- |
-| `agent.started` | anfsd started it: after `agm up`, or after a wish or a limit that stopped it passed (`agm resume`, spend leaving the window) | `pid` (decimal), `session` (`interactive`, `headless`), `by` (who ran `agm up`, as its marker says) |
-| `agent.restarted` | anfsd started it again after an end it did not ask for, once the backoff passed | `pid`, `session`, `restarts` (since `agm up`, decimal), `exit` (the last end's status, when anfsd saw it) |
-| `agent.adopted` | anfsd started and found it still running from its last run (an anfsd restart, which leaves agents running) | `pid`; `definition` and `harness` left out |
-| `agent.stopped` | anfsd stopped it while it ran | `reason` (`down`: `agm down`; `paused`: dispatch is paused; `off`: `ANFSD_AGENTS=off` or the space's `dispatcher: none`; `invalid`: its space.yml or role does not validate; `undeclared`: no longer in `agm status`), `by` (for `down`, who ran `agm down`), `detail` |
-| `agent.budget-exceeded` | it reached a limit, written once as it enters anfsd's `budget` state; stopped when it ran, started again (`agent.started`) once the spend leaves the window | `limit` (`agent`: its `budget_usd` over the last 24 h; `daily`: the machine's daily ceiling, which counts runs and agents), `spent_usd` (its spend over 24 h, decimal), `budget_usd` (when it has one), `detail` |
-| `agent.failed` | it ended too often: five ends within ten minutes leave it `crashed` until `agm up` again | `reason` (`crashed`), `ends` (decimal), `window` (`10m0s`), `exit` (the last end's status, when known), `detail` |
-| `agent.waiting` | its session is blocked on the person (the session host's status turned `blocked`, or its reason changed), seen at anfsd's next look (`ANFSD_AGENTS_TICK`) | `reason` (the session host's: `permission`, `question`, `auth`, `error`; left out when the host does not say), `session` |
-
-
-Messages between sessions (`agm send`, the herdr spike, anfs-1msga): written by agm in the
-recipient's space; actor the sender's (an agent's `ANFS_AS`, else the person's shell). Subject: the
-recipient's role, or its number in the space for an ad-hoc session.
+Messages between sessions (`agm session send`, anfs-1msga): written by agm in the recipient's space; actor the sender's session (a run's, or the person's shell). Subject: the last part of the recipient's friendly name (its number, or for a space's coordinator the space's name).
 
 | Type | When | Data, besides the above |
 | --- | --- | --- |
-| `agent.message` | `agm send` recorded a message to a session | `id` (agm's), `from` (the sender's friendly name, or `shell:<user>`), `to` (the recipient's friendly name), `text`, `delivered` (`true`: it went in, the recipient was idle; `false`: it waits in the recipient's outbox) |
+| `agent.message` | `agm session send` recorded a message to a session | `id` (agm's), `from` (the sender's friendly name, or `shell:<user>`), `to` (the recipient's friendly name), `text`, `delivered` (`true`: it went in, the recipient was idle; `false`: it waits in the recipient's outbox) |
 | `agent.delivered` | a waiting message went in, at the recipient's idle (`agm session watch`) | `id` (the `agent.message`'s), `to` |
 
 ### Approvals (anfsd: the lander)
 
-An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `machine` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused` (with `actorspace` and `actorrole` when it acts as a role). Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.
+An approval is a step of landing a run's work (or a job worked by hand) that waits on who answers it. Scope: the run's space, `machine` for a request with no run. Subject: the approval id (a UUIDv7). Actor: `anfsd`, or the answerer for `approval.given` and `approval.refused`. Every type has `step` (`merge`, `install`, `push`, `policy`), and `run`, `rule`, `job` when it comes from a run.
 
 | Type | Data, besides the above |
 | --- | --- |
@@ -117,16 +102,16 @@ Work nobody handled (an event a rule matched that no run took, or a run's outcom
 
 ### Messages (agm: `agm message`)
 
-A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender for `message.sent` (an agent's `ANFS_AS`, else the person's shell), the answerer for `message.answered`, with `actorspace` and `actorrole` when it acts as a role. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above.
+A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender's session for `message.sent` (a run's, else the person's shell), the answerer for `message.answered`. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above.
 
 | Type | When | Data |
 | --- | --- | --- |
-| `message.sent` | a note or a report was sent to the space's coordinator; in the coordinator's default wake set | `kind` (`note`, `report`), `from` (the sender: its `ANFS_AS`, else the actor), `summary` (the text's first line, at most 200 characters; the text is agm's) |
+| `message.sent` | a note or a report was sent to the space's coordinator; in the coordinator's default wake set | `kind` (`note`, `report`), `from` (the sender: the actor), `summary` (the text's first line, at most 200 characters; the text is agm's) |
 | `message.answered` | the coordinator (or the person) answered it, once | `kind`, `verb` (`done`), `reason` (when given) |
 
-### Leases (core: `wsm lease`)
+### Leases (agm: `agm session take`)
 
-A lease is a role held in a space by one process at a time (a coordinator session, say). Scope: the lease's space. Subject: the role (`coordinator`). Actor: the claimant, as its emitter detects it (`claude:<session8>` in a Claude Code session). `actorspace` and `actorrole` (the role) on `lease.claimed` and `lease.released`: the actor acts as that role from then, or did until then. A renewal is not an event.
+A space's lease is its coordinator, held by one session at a time. Scope: the lease's space. Subject: `coordinator`. Actor: the claimant, as its emitter detects it (`claude:<session8>` in a Claude Code session): on `lease.claimed` the session holds the space's coordinator from then, on `lease.released` it did until then. A renewal is not an event.
 
 | Type | When | Data |
 | --- | --- | --- |

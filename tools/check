@@ -157,8 +157,10 @@ def line_rules(raw):
     c = ev.get("actorclaimed")
     if isinstance(c, str) and isinstance(a, str):
         stamp = a
-        if isinstance(ev.get("actorrole"), str):
+        if isinstance(ev.get("actorrole"), str):  # the form before 0.52.0 (actorrole retired)
             stamp += " as %s/%s" % (ev.get("actorspace", ""), ev["actorrole"])
+        elif isinstance(ev.get("actorspace"), str):
+            stamp += " as %s" % ev["actorspace"]
         if c == stamp:
             broken.add("actorclaimed.same")
     keys = list(ev.keys())
