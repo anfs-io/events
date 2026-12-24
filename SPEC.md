@@ -62,7 +62,7 @@ Layers register further extensions in `REGISTRY.md` (§10); lgat's `commitment` 
 ### 3.1 Space ids
 
 - A space id is 10 characters of `[a-z0-9]` (`^[a-z0-9]{10}$`); readers accept exactly that.
-- It is random. anfs generates ids from `a-z2-7` (32^10, about 2^50: `anfs_space_id_new`, `wsm id`); another generator MUST be random over at least that alphabet and length, so ids stay unique across layers without coordination.
+- It is random. anfs generates ids from `a-z2-7` (32^10, about 2^50: `anfs_space_id_new`, `wsm id create`); another generator MUST be random over at least that alphabet and length, so ids stay unique across layers without coordination.
 - It is made once, never changed and never reused. It survives renames and moves of the space. `machine` and `host` are reserved and are never space ids.
 - It is the scope everywhere: in `source`, in the spool's directory (§6), as the second token of a NATS subject (§5), in `actorspace`.
 - A layer's tenant that is a space (an organization in a cnfs app) has a space id by this rule, generated once and stored beside the tenant's own primary key, which stays the app's. Events never carry the app's key as a scope.

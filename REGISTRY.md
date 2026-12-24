@@ -121,7 +121,7 @@ A space's lease is its coordinator, held by one session at a time. Scope: the le
 
 ### Spaces (core: `wsm`)
 
-A space completed on entering it (anfs-7lsa5: `wsm run [SPACE] [-- CMD...]`, which `wsm cd` and an agent session's start run): what `wsm ls` called incomplete or stale, done as the space's `wsm.on_enter` setting says. Scope: the space. Subject: the space's path (`rws`). Actor: who entered it (`claude:<session8>` at a Claude Code session's start, the person at a shell).
+A space completed on entering it (anfs-7lsa5: `wsm exec [SPACE] [-- CMD...]`, which `wsm cd` and an agent session's start run): what `wsm ls` called incomplete or stale, done as the space's `wsm.on_enter` setting says. Scope: the space. Subject: the space's path (`rws`). Actor: who entered it (`claude:<session8>` at a Claude Code session's start, the person at a shell).
 
 | Type | When | Data |
 | --- | --- | --- |
