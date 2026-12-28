@@ -183,3 +183,13 @@ This machine's own services posting to anfsd's receiver (`ANFSD_HOOKS_PORT`, loo
 | --- | --- | --- |
 | `error.created` | GlitchTip's project alert fired: a new issue (subject `glitchtip:<org>/issues/<id>`) | `source` (`glitchtip`), `fingerprint` (the subject), `issue` (the issue's page), `title`, `culprit`, `service` (the project), `environment`, `release`, `trace_id` (when the error was raised in a trace) |
 | `telemetry.alert` | a Grafana alert rule fired or resolved (subject `grafana:<the alert's fingerprint>`) | `source` (`grafana`), `fingerprint` (the subject), `status` (`firing`, `resolved`), `alert` (the rule), `service`, `route`, `status_code` (when the rule is by code), `summary`, `value`, `link` (the rule's page), `since` |
+
+## Keys of the KV buckets
+
+The current state on the bus (SPEC.md §13): each key's owner (the bucket it is written in), its value, and who writes and reads it. A key of what is one host's carries the host (`<host>`, the `host` extension's value).
+
+| Key | Owner | Value | Written by | Read by |
+| --- | --- | --- | --- | --- |
+| `dispatch.pause` | `agm`, `anfsd` | `{"paused", "since", "by", "reason"}`: the newest by `since` holds, a pause winning a tie; none anywhere is paused (fail closed) | `agm dispatch pause\|resume`; anfsd's breaker | anfsd, `agm dispatch show` |
+| `handler.<org>.<package>` | `ppm` | `{"package", "schedule"}`: the package's `meta.schedule` | anfs/anfsd's install, at every `ppm install` and `remove` | anfsd's clock |
+| `routes.<host>.<space id>` | `agm` | `{"space", "id", "host", "published", "agm": {"coordinator", "routes"}}` (`agm` null when the space has neither): a projection of the space's `agm.coordinator` and `agm.routes` | `agm route apply` (on a change: `wsm install`, `wsm remove`, `agm job merge`, anfsd's clock; `anfs bus up\|restart\|reload`; on request) | anfsd's dispatcher (`anfsd routes`, `agm route list`); missing: the space dispatches nothing |
