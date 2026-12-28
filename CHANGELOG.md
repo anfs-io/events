@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SPEC.md §13 and REGISTRY.md: anfsd's state on the bus (anfs-1e99h Q7): `summary.<host>`, `unhandled.<host>`, `run.<host>.<id>`, `approval.<host>.<id>` and `anfsd.<host>` in anfsd's bucket, which agm reads (from its watch's copy) instead of anfsd's files; a request is a key, `<noun>.<verb>.<host>.<id>` in the asker's bucket, answered once with the same key in the service's: `session.create` (agm session create --event) and `session.remove` (agm session remove). No event changes.
+
 - REGISTRY.md and SPEC.md §13: wsm's bucket and keys, `spaces.<host>` (the list of a host's installed spaces) and `space.<host>.<space id>` (each one, its blocks and policies: anfs-1e99h Q6); anfsd reads them instead of calling wsm.
 - REGISTRY.md: `message.sent` of kind `approval` carries `job_dir`, the job's directory (anfs-1e99h Q9: anfsd reads the job there and asks agm nothing), and `repos` names every repo of the job when none was asked.
 - SPEC.md §13 and REGISTRY.md: the current state on the bus, the KV buckets' keys (anfs-1e99h): one bucket per owner, a key state or a **projection** of a file that stays the truth (published in full by its owner; missing: fail closed; Q5, Q13), keys built host-ready (`<kind>.<host>.…` for what is one host's; Q14). The keys: `dispatch.pause` (agm, anfsd), `handler.<org>.<package>` (ppm), and `routes.<host>.<space id>` (agm: its projection of a space's `agm.coordinator` and `agm.routes`, anfs-gptfs Q25 with Q33 b, which anfsd dispatches from). No event changes; `anfsv` stays 1.
