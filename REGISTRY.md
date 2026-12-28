@@ -41,11 +41,23 @@ To register an extension: its name (`^[a-z0-9]{1,20}$`, not a name CloudEvents' 
 
 Every `io.anfs` type's data is a flat object of string values (SPEC.md §1.2); a key is left out when it has no value. The scope is the space id of the space the event concerns, or `machine`. The types are core's `ANFS_EVENT_TYPES` (`lib/anfs/events.sh`).
 
-### Sources (core: `anfs src update`)
+### Sources (core: `anfs source`, `anfs organization`)
 
 | Type | Scope | Subject | Actor | Data |
 | --- | --- | --- | --- | --- |
-| `source.updated` | `machine` | the source's alias (`core`) | who ran the update, or `anfsd` when a merge it performed moved the source | `from`, `to` (the HEAD commit before and after) |
+| `source.pulled` | `machine` | the source's id (`anfs/kernel`) | who ran the pull (`anfs source pull`), or `anfsd` and `agm` when a merge they performed moved the source | `from`, `to` (the HEAD commit before and after) |
+| `organization.created`, `organization.removed` | `machine` | the organisation's label | who ran the command that saw it | `origin`, `resolve`, `priority`, `ui`, `layer`, and `rank` (created only: its place in the order) |
+| `organization.updated` | `machine` | the organisation's label | who ran the command that saw it | `changed` (the keys, comma-separated), each changed key its new value and `<key>_was` its old one |
+| `source.created`, `source.removed` | `machine` | the source's id | who ran the command that saw it | `origin`, `url`, `ref`, `clone`, `layer`, and `rank` (created only) |
+| `source.updated` | `machine` | the source's id | who ran the command that saw it | as `organization.updated` |
+
+The `organization.*` and `source.*` other than `source.pulled` tell a change of the merged view of the organisations and sources (an edit by a command or by hand, a layer's file pulled), seen at the next `anfs source list`, `anfs organization list` or `anfs source pull`.
+
+### The bus (core: `anfs bus`)
+
+| Type | Scope | Subject | Actor | Data |
+| --- | --- | --- | --- | --- |
+| `bus.tested` | `machine` | the test's id | who ran `anfs bus test` | none: anfsd's notify sink delivers it at once, whatever the rules |
 
 ### Runs (anfsd: the supervisor)
 
@@ -76,8 +88,8 @@ Messages between sessions (`agm session send`, anfs-1msga): written by agm in th
 
 | Type | When | Data, besides the above |
 | --- | --- | --- |
-| `agent.message` | `agm session send` recorded a message to a session | `id` (agm's), `from` (the sender's friendly name, or `shell:<user>`), `to` (the recipient's friendly name), `text`, `delivered` (`true`: it went in, the recipient was idle; `false`: it waits in the recipient's outbox) |
-| `agent.delivered` | a waiting message went in, at the recipient's idle (`agm session watch`) | `id` (the `agent.message`'s), `to` |
+| `session.input` | `agm session send` recorded a message to a session | `id` (agm's), `from` (the sender's friendly name, or `shell:<user>`), `to` (the recipient's friendly name), `text`, `delivered` (`true`: it went in, the recipient was idle; `false`: it waits in the recipient's outbox) |
+| `message.delivered` | a waiting message went in, at the recipient's idle (`agm session watch`) | `id` (the `session.input`'s), `to` |
 
 ### Approvals (anfsd: the lander)
 
@@ -102,7 +114,7 @@ Work nobody handled (an event a rule matched that no run took, or a run's outcom
 
 ### Messages (agm: `agm message`)
 
-A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender's session for `message.sent` (a run's, else the person's shell), the answerer for `message.answered`. Not `agent.message` (`agm send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above; their answers and asks are these events too (anfs-1e99h: the bus is the inbox's transport): anfsd's consumer `anfsd-inbox` acts on a `message.answered` of kind `approval` or `unhandled`, and a `message.sent` of kind `approval`, only when the line is its host's, no run wrote it (no `actorrun`) and its actor is no claim (no `actorclaimed`). Scope: the approval's space (an ask: the space it was asked from, else `machine`); subject: the approval's id, the run's (unhandled), or the ask's (a new approval's, agm's).
+A note or a report sent to a space's coordinator (anfs-iwpr3: `agm message send --to <space>`), kept in agm's state, and its answer. Scope: the recipient space. Subject: the message id (a UUIDv7). Actor: the sender's session for `message.sent` (a run's, else the person's shell), the answerer for `message.answered`. Not `session.input` (`agm session send`, to a session): a message is for a space, read by its coordinator. Approvals and unhandled work are messages too, logged as `approval.*` and `inbox.dismissed` above; their answers and asks are these events too (anfs-1e99h: the bus is the inbox's transport): anfsd's consumer `anfsd-inbox` acts on a `message.answered` of kind `approval` or `unhandled`, and a `message.sent` of kind `approval`, only when the line is its host's, no run wrote it (no `actorrun`) and its actor is no claim (no `actorclaimed`). Scope: the approval's space (an ask: the space it was asked from, else `machine`); subject: the approval's id, the run's (unhandled), or the ask's (a new approval's, agm's).
 
 | Type | When | Data |
 | --- | --- | --- |
