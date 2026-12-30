@@ -164,7 +164,7 @@ A package declares a command anfsd runs on its clock (anfs-qn379: package.yml's 
 | --- | --- | --- |
 | `schedule.failed` | the command exited non-zero, could not start, or ran past its timeout (stopped: SIGTERM, then SIGKILL) | `package`, `name`, `exit` (its exit code, `-1` when it did not start or was killed), `reason` (`exit`, `start`, `timeout`, or `anfsd stopped` when anfsd stopped during the run); its output is `~/.local/state/anfsd/schedule/<org>/<package>/<name>/out.log` |
 
-### Sites (stack: `cim`, the cloud-infrastructure-manager)
+### Sites (rws: `cim`, rws/cloud-infrastructure-manager, in rws-io/anfs-extensions)
 
 A site is a directory cim manages in layers (`hosts`, `cluster`, `network`, `services`), each a list of entries applied with OpenTofu or Ansible. Scope: the space the site's directory is in, else `machine`. Subject: `<site>/<layer>/<entry>`, or `<site>/<layer>` for a layer. Actor: who ran cim. Data: `site`, `layer`, `entry` (left out for a layer), `version` (cim's), and per type:
 
